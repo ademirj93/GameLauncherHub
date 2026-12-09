@@ -8,13 +8,30 @@ public class OfficialDownloadCatalogServiceTests
     private readonly OfficialDownloadCatalogService _catalogService = new();
 
     [Fact]
-    public void Catalog_ShouldContainExactly11OfficialPlatforms()
+    public void Catalog_ShouldContainExactly12OfficialPlatforms()
     {
         var all = _catalogService.GetAllSources();
 
-        Assert.Equal(11, all.Count);
+        Assert.Equal(12, all.Count);
         Assert.DoesNotContain(all, s => s.PlatformId == "lutris");
         Assert.Contains(all, s => s.PlatformId == "recomplauncher");
+        Assert.Contains(all, s => s.PlatformId == "hytale");
+    }
+
+    [Fact]
+    public void Hytale_MustHaveCorrectDirectUrlAndPublisher()
+    {
+        var hytale = _catalogService.GetSourceByPlatformId("hytale");
+
+        Assert.NotNull(hytale);
+        Assert.Equal("https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe", hytale.DirectInstallerUrl);
+        Assert.Equal("Hypixel Studios Canada Inc", hytale.ExpectedPublisher);
+        Assert.Equal(".exe", hytale.ExpectedFileExtension);
+        Assert.True(hytale.RequiresDigitalSignature);
+        Assert.False(hytale.SupportsSilentInstall);
+        Assert.Contains("hytale.com", hytale.WhitelistedDomains);
+        Assert.Contains("launcher.hytale.com", hytale.WhitelistedDomains);
+        Assert.Contains("accounts.hytale.com", hytale.WhitelistedDomains);
     }
 
     [Fact]
@@ -96,6 +113,9 @@ public class OfficialDownloadCatalogServiceTests
     [InlineData("epic", "launcher-public-service-prod06.ol.epicgames.com", true)]
     [InlineData("battlenet", "blzddist1-a.akamaihd.net", true)]
     [InlineData("battlenet", "us.cdn.blizzard.com", true)]
+    [InlineData("hytale", "launcher.hytale.com", true)]
+    [InlineData("hytale", "accounts.hytale.com", true)]
+    [InlineData("hytale", "unofficial-hytale-mirror.net", false)]
     public void IsDomainAuthorized_ShouldAccuratelyValidateDomains(string platformId, string domain, bool expected)
     {
         bool isAuthorized = _catalogService.IsDomainAuthorized(platformId, domain);

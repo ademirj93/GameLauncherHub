@@ -104,6 +104,7 @@ public partial class LauncherCardViewModel : ObservableObject, IDisposable
         OperationSpeed = Model.OperationSpeed;
         IsBusy = Model.State == LauncherState.DOWNLOADING || Model.State == LauncherState.INSTALLING;
         IsFavorite = _favoritesService.IsFavorite(Model.Id);
+        OnPropertyChanged(nameof(DetectedExecutablePath));
         OnPropertyChanged(nameof(CanBeSelected));
         if (!CanBeSelected)
         {

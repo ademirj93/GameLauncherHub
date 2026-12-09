@@ -188,6 +188,11 @@ public class InstallerSecurityService : IInstallerSecurityService
                 {
                     publisherMatches = true;
                 }
+                else if (string.Equals(platform.Id, "hytale", StringComparison.OrdinalIgnoreCase) &&
+                    publisherName.Contains("Hypixel Studios", StringComparison.OrdinalIgnoreCase))
+                {
+                    publisherMatches = true;
+                }
                 // Fundações e CAs comunitárias reconhecidas para distribuição de código aberto (ex: SignPath Foundation para Playnite)
                 else if (platform.IsOpenSource || string.Equals(platform.Id, "playnite", StringComparison.OrdinalIgnoreCase))
                 {

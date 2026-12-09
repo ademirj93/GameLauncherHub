@@ -4,6 +4,7 @@ using System.Text.Json;
 using GameLauncherHub.Domain.Enums;
 using GameLauncherHub.Domain.Interfaces;
 using GameLauncherHub.Domain.Models;
+using GameLauncherHub.Infrastructure.Detection;
 using Microsoft.Extensions.Logging;
 
 namespace GameLauncherHub.Infrastructure.Catalog;
@@ -75,6 +76,7 @@ public class CatalogService : ICatalogService
             if (target != null)
             {
                 target.DetectedExecutablePath = executablePath;
+                target.HasManualExecutablePath = true;
                 target.State = LauncherState.INSTALLED;
                 target.StatusMessage = "Configurado manualmente";
             }
@@ -109,8 +111,8 @@ public class CatalogService : ICatalogService
             List<LauncherPlatform> toSave;
             lock (_catalog)
             {
-                // Salva plataformas marcadas como IsCustom ou que tenham caminho manual alterado
-                toSave = _catalog.Where(p => p.IsCustom || !string.IsNullOrWhiteSpace(p.DetectedExecutablePath)).ToList();
+                // Salva apenas plataformas customizadas pelo usuário ou plataformas cujo executável foi configurado manualmente
+                toSave = _catalog.Where(p => p.IsCustom || p.HasManualExecutablePath).ToList();
             }
 
             var json = JsonSerializer.Serialize(toSave, JsonOptions);
@@ -218,7 +220,19 @@ public class CatalogService : ICatalogService
                         var existingIndex = _catalog.FindIndex(p => string.Equals(p.Id, custom.Id, StringComparison.OrdinalIgnoreCase));
                         if (existingIndex >= 0)
                         {
-                            _catalog[existingIndex] = custom;
+                            var existing = _catalog[existingIndex];
+                            if (custom.IsCustom)
+                            {
+                                _catalog[existingIndex] = custom;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(custom.DetectedExecutablePath) &&
+                                     File.Exists(custom.DetectedExecutablePath) &&
+                                     !ExecutablePathValidator.IsInvalidLauncherExecutable(custom.DetectedExecutablePath, existing))
+                            {
+                                // Preserva metadados/regras atualizadas do catálogo base e aplica apenas o caminho válido salvo
+                                existing.DetectedExecutablePath = custom.DetectedExecutablePath;
+                                existing.HasManualExecutablePath = custom.HasManualExecutablePath;
+                            }
                         }
                         else
                         {
@@ -428,6 +442,49 @@ public class CatalogService : ICatalogService
                 {
                     SupportsSilentInstall = true,
                     SilentInstallArguments = "/S",
+                    ExpectedInstallerExtension = ".exe"
+                }
+            },
+            new()
+            {
+                Id = "hytale",
+                Name = "Hytale Launcher",
+                Tagline = "Hypixel Studios",
+                Description = "Launcher oficial do Hytale para baixar, atualizar e iniciar o jogo diretamente pela sua conta Hypixel Studios.",
+                OfficialWebsite = "https://hytale.com",
+                DownloadPageUrl = "https://accounts.hytale.com/download",
+                InstallerDirectUrl = "https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe",
+                ExpectedPublisher = "Hypixel Studios Canada Inc",
+                ExpectedExecutableName = "hytale-launcher.exe",
+                RequiresDigitalSignature = true,
+                IsOpenSource = false,
+                BrandColor = "#102030",
+                AccentColor = "#F5B731",
+                SecondaryColor = "#172F42",
+                IconKey = "IconHytale",
+                Detection = new DetectionRules
+                {
+                    RegistryPaths = new()
+                    {
+                        @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Hypixel StudiosHytale Launcher",
+                        @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Hypixel StudiosHytale Launcher",
+                        @"SOFTWARE\Hypixel Studios\Hytale",
+                        @"SOFTWARE\Hypixel Studios\Hytale Launcher"
+                    },
+                    KnownExecutableNames = new() { "hytale-launcher.exe", "HytaleLauncher.exe" },
+                    DefaultInstallDirectories = new()
+                    {
+                        @"C:\Program Files\Hypixel Studios\Hytale Launcher",
+                        @"C:\Program Files (x86)\Hypixel Studios\Hytale Launcher",
+                        @"%LOCALAPPDATA%\Programs\Hypixel Studios\Hytale Launcher",
+                        @"%LOCALAPPDATA%\Hypixel Studios\Hytale Launcher"
+                    },
+                    StartMenuShortcutNames = new() { "Hytale Launcher.lnk", "Hytale.lnk" },
+                    AppPathNames = new() { "hytale-launcher.exe", "HytaleLauncher.exe" }
+                },
+                Installation = new InstallationRules
+                {
+                    SupportsSilentInstall = false,
                     ExpectedInstallerExtension = ".exe"
                 }
             }

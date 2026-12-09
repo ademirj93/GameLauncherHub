@@ -1,0 +1,79 @@
+# 🎮 GameLauncher Hub — Release v0.12.08
+
+**Data de Lançamento:** 08 de Dezembro de 2026 (08/12/26)  
+**Versão:** `0.12.08`  
+**Plataforma Alvo:** Windows 10 e Windows 11 (64-bit)  
+**Linguagem & Framework:** C# / .NET 10.0 (LTS) — WPF (Windows Presentation Foundation)  
+**Licença:** GNU General Public License v3.0 (GPLv3)  
+
+---
+
+## 🚀 Destaques da Release
+
+Esta versão corrige definitivamente o problema em que a **Steam** tentava acionar o desinstalador/reinstalar após a instalação em vez de abrir o launcher, adiciona suporte completo ao **Hytale Launcher (Hypixel Studios)** com download oficial verificado e execução integrada, e fortalece a detecção de executáveis e a persistência do catálogo no Windows.
+
+---
+
+## ⚡ Principais Melhorias e Correções
+
+### 1. 🛠️ Correção Definitiva na Detecção e Execução da Steam
+- **Leitura Completa do Registro da Steam:**
+  - `RegistryUninstallDetectionStrategy` agora lê `InstallPath`, `SteamPath` e `SteamExe` (com normalização automática de barras `/` para `\`), além de inspecionar `HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam`.
+- **Bloqueio de Executáveis de Instalador e Desinstalador (`ExecutablePathValidator`):**
+  - Nova validação centralizada que impede que binários como `uninstall.exe`, `unins000.exe`, `SteamSetup.exe` ou `*_installer.exe` sejam tratados como executável principal de um launcher.
+  - Quando `DisplayIcon` ou `UninstallString` aponta para `uninstall.exe` (comum em instaladores NSIS como Steam e Hytale), o detector busca o executável oficial do launcher no diretório pai (`steam.exe`, `hytale-launcher.exe`) em vez de executar o desinstalador.
+  - Atalhos de desinstalação/setup no Menu Iniciar também passam a ser ignorados em `StartMenuDetectionStrategy`.
+- **Proteção de Launchers Minimizados no System Tray:**
+  - `LauncherExecutionService` deixa de encerrar à força processos rodando minimizados na bandeja do sistema (`MainWindowHandle == 0`), priorizando a restauração via protocolo oficial (`steam://`, etc.).
+- **Correção da Persistência em `custom_catalog.json`:**
+  - Plataformas nativas só são gravadas no catálogo customizado quando o usuário configura manualmente o executável (`HasManualExecutablePath`), preservando atualizações do catálogo base e descartando automaticamente caminhos inválidos herdados.
+- **Pós-Instalação mais Resiliente:**
+  - `LauncherOrchestratorService` limpa caminhos em cache antes da verificação pós-instalação, amplia as retentativas automáticas (até 5 ciclos) e reconhece corretamente o estado `RUNNING` quando o instalador abre o launcher ao concluir.
+
+---
+
+### 2. ⚔️ Suporte Oficial ao Hytale Launcher
+- **Download Direto Oficial e Seguro:**
+  - Integração do instalador oficial da Hypixel Studios: `https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe`.
+  - Whitelist estrita de domínios autorizados: `hytale.com`, `launcher.hytale.com`, `accounts.hytale.com` e `cdn.hytale.com`.
+- **Validação Authenticode:**
+  - Assinatura digital obrigatória validada contra o editor oficial `Hypixel Studios Canada Inc` (com alias seguro para `Hypixel Studios`).
+- **Detecção e Execução Integradas:**
+  - Detecção multi-estratégia para `hytale-launcher.exe` via chaves de registro (`Hypixel StudiosHytale Launcher` e `Hypixel Studios\Hytale`), diretórios padrão (`Program Files` e `%LOCALAPPDATA%\Programs`), Menu Iniciar, `App Paths` e processos ativos.
+- **Identidade Visual:**
+  - Adicionado ícone vetorial dedicado (`IconHytale`) e paleta visual própria no tema WPF.
+
+---
+
+### 3. 🧪 Qualidade e Testes Automatizados
+- Novos testes de regressão cobrindo rejeição de `uninstall.exe`/instaladores, resolução de chaves `InstallPath`/`SteamExe` com barras invertidas, extração segura de `UninstallString` para Steam e Hytale, guarda de execução em `LauncherExecutionService`, catálogo oficial de 12 plataformas e equivalência de versão `0.12.08` / `v12.08`.
+
+---
+
+### 4. 📦 Detalhes do Binário Standalone
+
+- **Arquivo:** `GameLauncherHub.UI.exe`
+- **Tamanho:** 186.06 MB (195.098.467 bytes)
+- **Versão do Arquivo / Produto:** `0.12.8.0` / `0.12.08`
+- **Tipo de Distribuição:** Standalone (Self-Contained & Single-File `win-x64`)
+- **Otimização:** Compilado com ReadyToRun (CrossGen2 AOT)
+- **Checksum SHA-256:**
+  ```text
+  44B3379D17871D38E068B4FE1DC7626A987A04E29DFFAB0B3B79D3286D6976F4
+  ```
+- **Localização:** `publish/win-x64/GameLauncherHub.UI.exe`
+- **Requisitos:** Windows 10 (1809+) ou Windows 11 (64-bit). Não requer .NET SDK pré-instalado.
+
+---
+
+### 5. 💿 Detalhes do Instalador Windows (Inno Setup 6)
+
+- **Arquivo:** `GameLauncherHub_Setup_v0.12.08.exe`
+- **Tamanho:** 53.30 MB (55.893.835 bytes)
+- **Versão do Produto:** `0.12.08`
+- **Compressão:** `lzma2/ultra64` (Solid Compression)
+- **Checksum SHA-256:**
+  ```text
+  09AFB8579173A54CAE586452E809388DAAB1A986C4808D96EE997F20A8A8F2CA
+  ```
+- **Localização:** `publish/installer/GameLauncherHub_Setup_v0.12.08.exe`

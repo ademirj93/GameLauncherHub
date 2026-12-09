@@ -5,7 +5,7 @@
 # GameLauncher Hub
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v0.11.16-00C853?style=for-the-badge&logo=windows" alt="Release" />
+  <img src="https://img.shields.io/badge/Release-v0.12.08-00C853?style=for-the-badge&logo=windows" alt="Release" />
   <img src="https://img.shields.io/badge/Developer-Ademir%20Junior-6366F1?style=for-the-badge" alt="Developer" />
   <img src="https://img.shields.io/badge/License-GNU%20GPLv3-blue?style=for-the-badge" alt="License" />
   <img src="https://img.shields.io/badge/.NET-10.0%20(LTS)-512BD4?style=for-the-badge&logo=dotnet" alt=".NET 10" />
@@ -17,6 +17,17 @@ Centralizador profissional de instalação, gerenciamento e execução de plataf
 Desenvolvido por **Ademir Junior**, disponibilizado sob a licença de software livre **GNU General Public License v3.0 (GPLv3)**.
 
 Inspirado na identidade visual do *ArtCraftLauncher*, o GameLauncher Hub unifica a detecção de ecossistemas de jogos, downloads diretos de fontes oficiais com verificação de assinatura digital **Microsoft Authenticode** e execução segura sem instâncias concorrentes.
+
+---
+
+## 🚀 Novidades da Release 0.12.08 (08/12/2026)
+
+- **Correção da Detecção e Execução da Steam:**
+  - Suporte completo às chaves de registro `InstallPath`, `SteamPath` e `SteamExe` (incluindo normalização de barras `/`).
+  - Bloqueio rigoroso contra execução acidental de binários de instaladores/desinstaladores (`uninstall.exe`, `SteamSetup.exe`, etc.), resolvendo o executável real do launcher a partir do diretório de instalação.
+  - Preservação de launchers minimizados na bandeja do sistema (restauração via protocolo oficial sem encerramento forçado) e correção da persistência em `custom_catalog.json`.
+- **Suporte ao Hytale Launcher:**
+  - Adição do **Hytale Launcher** (Hypixel Studios) ao catálogo oficial com download direto verificado (`launcher.hytale.com`), validação Authenticode (`Hypixel Studios Canada Inc`), detecção automática no Windows, ícone vetorial dedicado e execução integrada.
 
 ---
 

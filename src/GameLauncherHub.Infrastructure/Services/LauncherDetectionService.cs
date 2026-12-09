@@ -87,24 +87,34 @@ public class LauncherDetectionService : ILauncherDetectionService
                 );
             }
 
-            // 4.B. Se possui caminho manual ou salvo em catálogo customizado e o arquivo existe fisicamente
-            if (!string.IsNullOrWhiteSpace(platform.DetectedExecutablePath) && System.IO.File.Exists(platform.DetectedExecutablePath))
+            // 4.B. Se possui caminho manual ou salvo em catálogo customizado e o arquivo existe fisicamente (e não é instalador/desinstalador)
+            if (!string.IsNullOrWhiteSpace(platform.DetectedExecutablePath))
             {
-                string? version = null;
-                try
+                if (ExecutablePathValidator.IsInvalidLauncherExecutable(platform.DetectedExecutablePath, platform))
                 {
-                    var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(platform.DetectedExecutablePath);
-                    version = fvi.FileVersion ?? fvi.ProductVersion;
+                    _logger.LogWarning(
+                        "Ignorando caminho inválido de instalador/desinstalador previamente associado a {Platform}: {Path}",
+                        platform.Name, platform.DetectedExecutablePath);
+                    platform.DetectedExecutablePath = null;
                 }
-                catch { }
+                else if (System.IO.File.Exists(platform.DetectedExecutablePath))
+                {
+                    string? version = null;
+                    try
+                    {
+                        var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(platform.DetectedExecutablePath);
+                        version = fvi.FileVersion ?? fvi.ProductVersion;
+                    }
+                    catch { }
 
-                return new DetectionResult(
-                    IsInstalled: true,
-                    ExecutablePath: platform.DetectedExecutablePath,
-                    InstalledVersion: version ?? platform.DetectedVersion,
-                    IsRunning: isRunning,
-                    Notes: "Executável validado no disco local"
-                );
+                    return new DetectionResult(
+                        IsInstalled: true,
+                        ExecutablePath: platform.DetectedExecutablePath,
+                        InstalledVersion: version ?? platform.DetectedVersion,
+                        IsRunning: isRunning,
+                        Notes: "Executável validado no disco local"
+                    );
+                }
             }
 
             // 5. Execução sequencial das estratégias de detecção de instalação
@@ -115,7 +125,9 @@ public class LauncherDetectionService : ILauncherDetectionService
                 try
                 {
                     var result = await strategy.DetectAsync(platform, cancellationToken);
-                    if (result.Success && !string.IsNullOrWhiteSpace(result.ExecutablePath))
+                    if (result.Success &&
+                        !string.IsNullOrWhiteSpace(result.ExecutablePath) &&
+                        !ExecutablePathValidator.IsInvalidLauncherExecutable(result.ExecutablePath, platform))
                     {
                         _logger.LogInformation(
                             "Plataforma {Platform} detectada com sucesso via estratégia '{Strategy}'. Caminho: {Path}",

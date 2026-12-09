@@ -24,5 +24,9 @@
     <EmbeddedResource Include="Catalog\catalog.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GameLauncherHub.UnitTests" />
+  </ItemGroup>
+
 </Project>
 

@@ -87,44 +87,135 @@ public class RegistryUninstallDetectionStrategy : IDetectionStrategy
     private StrategyDetectionResult? TryResolveFromRegistryKey(RegistryKey key, LauncherPlatform platform)
     {
         var displayVersion = key.GetValue("DisplayVersion") as string;
-        var installLocation = key.GetValue("InstallLocation") as string
-                           ?? key.GetValue("Path") as string
-                           ?? key.GetValue("InstallDir") as string;
 
-        // Tenta encontrar o executável dentro de InstallLocation
-        if (!string.IsNullOrWhiteSpace(installLocation) && Directory.Exists(installLocation))
+        var directExeValues = new[]
         {
-            foreach (var exeName in platform.Detection.KnownExecutableNames)
+            key.GetValue("SteamExe") as string,
+            key.GetValue("ExecutablePath") as string,
+            key.GetValue("ExePath") as string
+        };
+
+        var installLocations = new[]
+        {
+            key.GetValue("InstallLocation") as string,
+            key.GetValue("InstallPath") as string,
+            key.GetValue("SteamPath") as string,
+            key.GetValue("Path") as string,
+            key.GetValue("InstallDir") as string
+        };
+
+        var displayIcon = key.GetValue("DisplayIcon") as string;
+        var uninstallString = key.GetValue("UninstallString") as string;
+
+        return ResolveFromRegistryValues(
+            key.Name,
+            platform,
+            displayVersion,
+            directExeValues,
+            installLocations,
+            displayIcon,
+            uninstallString);
+    }
+
+    internal StrategyDetectionResult? ResolveFromRegistryValues(
+        string keyName,
+        LauncherPlatform platform,
+        string? displayVersion,
+        IEnumerable<string?> directExecutableValues,
+        IEnumerable<string?> installLocationValues,
+        string? displayIcon,
+        string? uninstallString)
+    {
+        // 1. Valores de registro que apontam diretamente para o executável (ex: HKCU\SOFTWARE\Valve\Steam\SteamExe)
+        foreach (var rawExe in directExecutableValues)
+        {
+            var normalizedExe = ExecutablePathValidator.NormalizePath(rawExe);
+            if (!string.IsNullOrWhiteSpace(normalizedExe) &&
+                File.Exists(normalizedExe) &&
+                !ExecutablePathValidator.IsInvalidLauncherExecutable(normalizedExe, platform))
             {
-                var fullExePath = Path.Combine(installLocation, exeName);
-                if (File.Exists(fullExePath))
-                {
-                    var version = displayVersion ?? GetFileVersion(fullExePath);
-                    return new StrategyDetectionResult(
-                        Success: true,
-                        ExecutablePath: fullExePath,
-                        Version: version,
-                        StrategyUsed: StrategyName,
-                        Details: $"Detectado via InstallLocation no registro: {key.Name}"
-                    );
-                }
+                var version = displayVersion ?? GetFileVersion(normalizedExe);
+                return new StrategyDetectionResult(
+                    Success: true,
+                    ExecutablePath: normalizedExe,
+                    Version: version,
+                    StrategyUsed: StrategyName,
+                    Details: $"Detectado via executável direto no registro: {keyName}"
+                );
             }
         }
 
-        // Tenta resolver a partir de DisplayIcon (ex: "C:\Program Files\App\app.exe,0")
-        var displayIcon = key.GetValue("DisplayIcon") as string;
-        if (!string.IsNullOrWhiteSpace(displayIcon))
+        // 2. Diretórios de instalação (InstallLocation, InstallPath, SteamPath, Path, InstallDir)
+        foreach (var rawDir in installLocationValues)
         {
-            var cleanPath = displayIcon.Split(',')[0].Trim('"', ' ');
-            if (File.Exists(cleanPath) && cleanPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            var resolvedExe = ExecutablePathValidator.TryFindKnownExecutableInDirectory(rawDir, platform);
+            if (!string.IsNullOrWhiteSpace(resolvedExe))
             {
-                var version = displayVersion ?? GetFileVersion(cleanPath);
+                var version = displayVersion ?? GetFileVersion(resolvedExe);
                 return new StrategyDetectionResult(
                     Success: true,
-                    ExecutablePath: cleanPath,
+                    ExecutablePath: resolvedExe,
                     Version: version,
                     StrategyUsed: StrategyName,
-                    Details: $"Detectado via DisplayIcon no registro: {key.Name}"
+                    Details: $"Detectado via diretório de instalação no registro: {keyName}"
+                );
+            }
+        }
+
+        // 3. DisplayIcon (ex: "C:\Program Files (x86)\Steam\uninstall.exe" ou "C:\App\app.exe,0")
+        var cleanIconPath = ExecutablePathValidator.ExtractExecutableFromCommandOrIcon(displayIcon);
+        if (!string.IsNullOrWhiteSpace(cleanIconPath))
+        {
+            // Primeiro tenta localizar o executável real do launcher na mesma pasta do DisplayIcon
+            // (essencial para instaladores NSIS como Steam onde DisplayIcon aponta para uninstall.exe)
+            var exeInIconDir = ExecutablePathValidator.TryFindKnownExecutableInDirectory(
+                Path.GetDirectoryName(cleanIconPath), platform);
+            if (!string.IsNullOrWhiteSpace(exeInIconDir))
+            {
+                var version = displayVersion ?? GetFileVersion(exeInIconDir);
+                return new StrategyDetectionResult(
+                    Success: true,
+                    ExecutablePath: exeInIconDir,
+                    Version: version,
+                    StrategyUsed: StrategyName,
+                    Details: $"Detectado via pasta do DisplayIcon no registro: {keyName}"
+                );
+            }
+
+            // Só aceita o próprio DisplayIcon se existir, for .exe, não for desinstalador/instalador
+            // e (quando houver lista de executáveis conhecidos) corresponder a um executável conhecido
+            if (File.Exists(cleanIconPath) &&
+                cleanIconPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                !ExecutablePathValidator.IsInvalidLauncherExecutable(cleanIconPath, platform) &&
+                (platform.Detection.KnownExecutableNames.Count == 0 ||
+                 ExecutablePathValidator.IsKnownExecutable(Path.GetFileName(cleanIconPath), platform)))
+            {
+                var version = displayVersion ?? GetFileVersion(cleanIconPath);
+                return new StrategyDetectionResult(
+                    Success: true,
+                    ExecutablePath: cleanIconPath,
+                    Version: version,
+                    StrategyUsed: StrategyName,
+                    Details: $"Detectado via DisplayIcon no registro: {keyName}"
+                );
+            }
+        }
+
+        // 4. Fallback seguro via pasta pai do UninstallString (comum em instaladores NSIS como Steam e Hytale)
+        var cleanUninstallPath = ExecutablePathValidator.ExtractExecutableFromCommandOrIcon(uninstallString);
+        if (!string.IsNullOrWhiteSpace(cleanUninstallPath))
+        {
+            var exeInUninstallDir = ExecutablePathValidator.TryFindKnownExecutableInDirectory(
+                Path.GetDirectoryName(cleanUninstallPath), platform);
+            if (!string.IsNullOrWhiteSpace(exeInUninstallDir))
+            {
+                var version = displayVersion ?? GetFileVersion(exeInUninstallDir);
+                return new StrategyDetectionResult(
+                    Success: true,
+                    ExecutablePath: exeInUninstallDir,
+                    Version: version,
+                    StrategyUsed: StrategyName,
+                    Details: $"Detectado via pasta do UninstallString no registro: {keyName}"
                 );
             }
         }

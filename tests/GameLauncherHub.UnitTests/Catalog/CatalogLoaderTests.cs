@@ -14,12 +14,12 @@ public class CatalogLoaderTests
         var catalog = await _catalogService.GetCatalogAsync();
 
         Assert.NotNull(catalog);
-        Assert.True(catalog.Count >= 32);
+        Assert.True(catalog.Count >= 33);
 
         var expectedIds = new[]
         {
             "steam", "epic", "amazon", "battlenet", "ubisoft",
-            "ea", "heroic", "gog", "playnite", "xbox", "recomplauncher",
+            "ea", "heroic", "gog", "playnite", "xbox", "recomplauncher", "hytale",
             "cemu", "dolphin", "snes9x", "ppsspp", "vbam", "project64",
             "vita3k", "ymir", "flycast", "redream", "kegafusion",
             "citron", "eden", "retroarch", "retrobat",
@@ -57,6 +57,14 @@ public class CatalogLoaderTests
         Assert.NotNull(xbox);
         Assert.True(xbox.IsWindowsStorePackage);
         Assert.Equal("Microsoft.GamingApp_8wekyb3d8bbwe", xbox.PackageFamilyName);
+
+        var hytale = _catalogService.GetById("hytale");
+        Assert.NotNull(hytale);
+        Assert.Equal("Hytale Launcher", hytale.Name);
+        Assert.Contains("hytale-launcher.exe", hytale.Detection.KnownExecutableNames);
+        Assert.Equal("https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe", hytale.InstallerDirectUrl);
+        Assert.NotEmpty(hytale.Detection.RegistryPaths);
+        Assert.NotEmpty(hytale.Detection.DefaultInstallDirectories);
 
         var lutris = _catalogService.GetById("lutris");
         Assert.Null(lutris);
