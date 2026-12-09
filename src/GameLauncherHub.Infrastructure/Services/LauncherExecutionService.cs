@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using GameLauncherHub.Domain.Interfaces;
 using GameLauncherHub.Domain.Models;
+using GameLauncherHub.Infrastructure.Detection;
 using Microsoft.Extensions.Logging;
 
 namespace GameLauncherHub.Infrastructure.Services;
@@ -70,7 +71,32 @@ public class LauncherExecutionService : ILauncherExecutionService
                     }
                     else if (matchingProcesses.Count > 0)
                     {
-                        // Processo rodando em segundo plano sem janela gráfica (instância órfã/zombie, comum em Tauri/WebView2)
+                        // Launchers com protocolo registrado (ex: Steam, Epic, Battle.net) frequentemente rodam minimizados na bandeja do sistema (MainWindowHandle == 0).
+                        // Nunca encerrar à força: prioriza restauração via protocolo oficial.
+                        var trayProtocol = !string.IsNullOrWhiteSpace(platform.Execution?.ProtocolScheme)
+                            ? platform.Execution.ProtocolScheme
+                            : platform.ProtocolScheme;
+
+                        if (!string.IsNullOrWhiteSpace(trayProtocol))
+                        {
+                            try
+                            {
+                                _logger.LogInformation("Launcher {Name} ativo em segundo plano/bandeja. Restaurando via protocolo {Protocol}...", platform.Name, trayProtocol);
+                                var protoPsi = new ProcessStartInfo
+                                {
+                                    FileName = trayProtocol,
+                                    UseShellExecute = true
+                                };
+                                var protoProc = Process.Start(protoPsi);
+                                return new ExecutionResult(true, protoProc?.Id ?? matchingProcesses[0].Id, "Janela do launcher ativada e trazida para o primeiro plano.");
+                            }
+                            catch (Exception exProto)
+                            {
+                                _logger.LogWarning(exProto, "Falha ao restaurar {Name} via protocolo {Protocol}.", platform.Name, trayProtocol);
+                            }
+                        }
+
+                        // Processo rodando em segundo plano sem janela gráfica e sem protocolo de ativação (instância órfã/zombie, comum em Tauri/WebView2)
                         _logger.LogWarning("Processo de {Name} detectado sem interface ativa. Encerrando instância órfã para liberar recursos...", platform.Name);
                         foreach (var proc in matchingProcesses)
                         {
@@ -124,14 +150,23 @@ public class LauncherExecutionService : ILauncherExecutionService
                     : "Iniciado com sucesso via protocolo do Windows.");
             }
 
-            // 3. Obtém ou localiza o executável principal
+            // 3. Obtém ou localiza o executável principal (bloqueando executáveis de instalador/desinstalador)
             string? targetExe = platform.DetectedExecutablePath;
+            if (!string.IsNullOrWhiteSpace(targetExe) && ExecutablePathValidator.IsInvalidLauncherExecutable(targetExe, platform))
+            {
+                _logger.LogWarning("Caminho associado a {Name} aponta para um instalador/desinstalador ({Path}). Forçando nova detecção...", platform.Name, targetExe);
+                targetExe = null;
+                platform.DetectedExecutablePath = null;
+            }
+
             if (string.IsNullOrWhiteSpace(targetExe) || !File.Exists(targetExe))
             {
                 _logger.LogWarning("Executável não encontrado em {Path}. Executando nova detecção para {Name}...", targetExe, platform.Name);
 
                 var reDetectResult = await _detectionService.DetectAsync(platform, cancellationToken);
-                if (reDetectResult.IsInstalled && !string.IsNullOrWhiteSpace(reDetectResult.ExecutablePath))
+                if (reDetectResult.IsInstalled &&
+                    !string.IsNullOrWhiteSpace(reDetectResult.ExecutablePath) &&
+                    !ExecutablePathValidator.IsInvalidLauncherExecutable(reDetectResult.ExecutablePath, platform))
                 {
                     targetExe = reDetectResult.ExecutablePath;
                     platform.DetectedExecutablePath = targetExe;

@@ -40,6 +40,16 @@ public class StartMenuDetectionStrategy : IDetectionStrategy
                 foreach (var file in files)
                 {
                     var fileName = Path.GetFileName(file);
+
+                    // Ignora atalhos de desinstalação ou configuração no Menu Iniciar (ex: "Uninstall Steam.lnk")
+                    if (fileName.Contains("uninstall", StringComparison.OrdinalIgnoreCase) ||
+                        fileName.Contains("desinstalar", StringComparison.OrdinalIgnoreCase) ||
+                        fileName.Contains("setup", StringComparison.OrdinalIgnoreCase) ||
+                        fileName.Contains("installer", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     if (shortcutNames.Any(s => string.Equals(s, fileName, StringComparison.OrdinalIgnoreCase)) ||
                         fileName.Contains(platform.Name, StringComparison.OrdinalIgnoreCase))
                     {

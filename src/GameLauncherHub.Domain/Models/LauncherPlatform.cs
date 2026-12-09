@@ -88,6 +88,7 @@ public class LauncherPlatform
     public LauncherState State { get; set; } = LauncherState.UNKNOWN;
     public string? DetectedVersion { get; set; }
     public string? DetectedExecutablePath { get; set; }
+    public bool HasManualExecutablePath { get; set; } = false;
     public string? StatusMessage { get; set; }
     public double OperationProgress { get; set; }
     public string? OperationSpeed { get; set; }

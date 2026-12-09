@@ -167,6 +167,21 @@ public class OfficialDownloadCatalogService : IOfficialDownloadCatalogService
             SilentInstallArguments = "/S",
             WhitelistedDomains = new[] { "recomplauncher.com", "github.com", "githubusercontent.com", "release-assets.githubusercontent.com", "api.github.com" },
             Description = "Launcher oficial open-source para ports nativos e recompilações de consoles no PC."
+        },
+        ["hytale"] = new()
+        {
+            PlatformId = "hytale",
+            PlatformName = "Hytale Launcher",
+            OfficialWebsite = "https://hytale.com",
+            OfficialDownloadPageUrl = "https://accounts.hytale.com/download",
+            DirectInstallerUrl = "https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe",
+            ExpectedPublisher = "Hypixel Studios Canada Inc",
+            ExpectedFileExtension = ".exe",
+            RequiresDigitalSignature = true,
+            IsOpenSource = false,
+            SupportsSilentInstall = false,
+            WhitelistedDomains = new[] { "hytale.com", "launcher.hytale.com", "accounts.hytale.com", "cdn.hytale.com" },
+            Description = "Instalador oficial do Hytale Launcher desenvolvido pela Hypixel Studios."
         }
     };
 

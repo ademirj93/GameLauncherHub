@@ -31,6 +31,7 @@ public class CatalogServiceTests
     [InlineData("playnite", "Playnite")]
     [InlineData("xbox", "Xbox App")]
     [InlineData("recomplauncher", "RecompLauncher")]
+    [InlineData("hytale", "Hytale Launcher")]
     [InlineData("cemu", "Cemu")]
     [InlineData("dolphin", "Dolphin")]
     [InlineData("snes9x", "Snes9x / rasSnes9x")]

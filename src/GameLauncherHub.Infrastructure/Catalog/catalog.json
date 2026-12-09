@@ -18,7 +18,8 @@
                           "registryPaths":  [
                                                 "SOFTWARE\\Valve\\Steam",
                                                 "SOFTWARE\\WOW6432Node\\Valve\\Steam",
-                                                "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam"
+                                                "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam",
+                                                "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam"
                                             ],
                           "knownExecutableNames":  [
                                                        "steam.exe"
@@ -550,6 +551,62 @@
         "installation":  {
                              "supportsSilentInstall":  true,
                              "silentInstallArguments":  "/S",
+                             "expectedInstallerExtension":  ".exe"
+                         },
+        "category":  "Launcher"
+    },
+    {
+        "id":  "hytale",
+        "name":  "Hytale Launcher",
+        "tagline":  "Hypixel Studios",
+        "description":  "Launcher oficial do Hytale para baixar, atualizar e iniciar o jogo diretamente pela sua conta Hypixel Studios.",
+        "brandColor":  "#102030",
+        "accentColor":  "#F5B731",
+        "secondaryColor":  "#172F42",
+        "iconKey":  "IconHytale",
+        "officialWebsite":  "https://hytale.com",
+        "downloadPageUrl":  "https://accounts.hytale.com/download",
+        "installerDirectUrl":  "https://launcher.hytale.com/builds/release/windows/amd64/hytale-launcher-installer-latest.exe",
+        "expectedPublisher":  "Hypixel Studios Canada Inc",
+        "expectedExecutableName":  "hytale-launcher.exe",
+        "isSupportedOnWindows":  true,
+        "requiresDigitalSignature":  true,
+        "isOpenSource":  false,
+        "detection":  {
+                          "registryPaths":  [
+                                                "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Hypixel StudiosHytale Launcher",
+                                                "SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Hypixel StudiosHytale Launcher",
+                                                "SOFTWARE\\Hypixel Studios\\Hytale",
+                                                "SOFTWARE\\Hypixel Studios\\Hytale Launcher"
+                                            ],
+                          "knownExecutableNames":  [
+                                                       "hytale-launcher.exe",
+                                                       "HytaleLauncher.exe"
+                                                   ],
+                          "defaultInstallDirectories":  [
+                                                            "C:\\Program Files\\Hypixel Studios\\Hytale Launcher",
+                                                            "C:\\Program Files (x86)\\Hypixel Studios\\Hytale Launcher",
+                                                            "%LOCALAPPDATA%\\Programs\\Hypixel Studios\\Hytale Launcher",
+                                                            "%LOCALAPPDATA%\\Hypixel Studios\\Hytale Launcher"
+                                                        ],
+                          "protocolSchemes":  [
+
+                                              ],
+                          "startMenuShortcutNames":  [
+                                                         "Hytale Launcher.lnk",
+                                                         "Hytale.lnk"
+                                                     ],
+                          "appPathNames":  [
+                                               "hytale-launcher.exe",
+                                               "HytaleLauncher.exe"
+                                           ]
+                      },
+        "execution":  {
+                          "protocolScheme":  null,
+                          "defaultArguments":  ""
+                      },
+        "installation":  {
+                             "supportsSilentInstall":  false,
                              "expectedInstallerExtension":  ".exe"
                          },
         "category":  "Launcher"

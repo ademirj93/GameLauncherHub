@@ -361,14 +361,15 @@ public class LauncherOrchestratorService : ILauncherOrchestratorService
             Message = installResult.Message
         }, cancellationToken);
 
-        // 5. Re-detecção pós-instalação com retry resiliente
+        // 5. Re-detecção pós-instalação com retry resiliente (limpa eventual cache anterior)
+        platform.DetectedExecutablePath = null;
         platform.StatusMessage = "Verificando instalação concluída...";
         OnPlatformChanged(platform);
 
         var detectionResult = await _detectionService.DetectAsync(platform, cancellationToken);
         if (!detectionResult.IsInstalled && installResult.Success)
         {
-            for (int retry = 1; retry <= 3; retry++)
+            for (int retry = 1; retry <= 5; retry++)
             {
                 try
                 {
@@ -384,12 +385,14 @@ public class LauncherOrchestratorService : ILauncherOrchestratorService
         }
         if (detectionResult.IsInstalled)
         {
-            platform.State = LauncherState.INSTALLED;
+            platform.State = detectionResult.IsRunning ? LauncherState.RUNNING : LauncherState.INSTALLED;
             platform.DetectedExecutablePath = detectionResult.ExecutablePath;
             platform.DetectedVersion = detectionResult.InstalledVersion;
-            platform.StatusMessage = !string.IsNullOrWhiteSpace(detectionResult.InstalledVersion)
-                ? $"Instalado com sucesso ({detectionResult.InstalledVersion})"
-                : "Instalado com sucesso";
+            platform.StatusMessage = detectionResult.IsRunning
+                ? "Instalado e em execução"
+                : !string.IsNullOrWhiteSpace(detectionResult.InstalledVersion)
+                    ? $"Instalado com sucesso ({detectionResult.InstalledVersion})"
+                    : "Instalado com sucesso";
 
             // 6. Limpeza automática do arquivo temporário se configurado
             var settings = await _settingsService.LoadSettingsAsync(cancellationToken);

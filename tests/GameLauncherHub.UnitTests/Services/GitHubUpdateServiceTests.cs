@@ -30,6 +30,10 @@ public class GitHubUpdateServiceTests
     [InlineData("0.11.11.1", 0, 11, 11, 1)]
     [InlineData("0.11.16", 0, 11, 16, 0)]
     [InlineData("v0.11.16", 0, 11, 16, 0)]
+    [InlineData("0.12.08", 0, 12, 8, 0)]
+    [InlineData("v0.12.08", 0, 12, 8, 0)]
+    [InlineData("12.08", 0, 12, 8, 0)]
+    [InlineData("v12.08", 0, 12, 8, 0)]
     public void TryParseSemanticVersion_ValidStrings_ShouldParseCorrectly(
         string rawTag, int expectedMajor, int expectedMinor, int expectedBuild, int expectedRevision)
     {
@@ -72,6 +76,13 @@ public class GitHubUpdateServiceTests
         // Release oficial 0.11.11 deve disparar atualização
         Assert.True(GitHubUpdateService.TryParseSemanticVersion("v0.11.11", out var nextMinor));
         Assert.True(nextMinor > localVersion, "0.11.11 deve ser superior a 0.11.10b3.");
+
+        // Release 0.12.08 e notação abreviada v12.08 devem ser equivalentes e superiores a 0.11.16
+        Assert.True(GitHubUpdateService.TryParseSemanticVersion("v12.08", out var v1208Short));
+        Assert.True(GitHubUpdateService.TryParseSemanticVersion("0.12.08", out var v1208Full));
+        Assert.True(GitHubUpdateService.TryParseSemanticVersion("0.11.16", out var v1116));
+        Assert.Equal(v1208Short, v1208Full);
+        Assert.True(v1208Full > v1116, "0.12.08 deve ser superior a 0.11.16.");
     }
 
     [Theory]

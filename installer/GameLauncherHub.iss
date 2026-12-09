@@ -3,7 +3,7 @@
 ; ==============================================================================
 
 #define MyAppName "GameLauncher Hub"
-#define MyAppVersion "0.11.16"
+#define MyAppVersion "0.12.08"
 #define MyAppPublisher "Ademir Junior"
 #define MyAppURL "https://github.com/ademirjunior/GameLauncherHub"
 #define MyAppExeName "GameLauncherHub.UI.exe"
